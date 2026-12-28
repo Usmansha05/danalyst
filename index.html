@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sixty days of data</title>
+<meta name="claude:search" content="A 60-day data analytics study tracker drawn as a 3D bar chart calendar. Pick a day to see its task, run a study timer, mark it done and keep notes, with project checkpoints and weekly reviews. It stays locked until 1 January 2027.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#e9eff1;--card:#fbfdfd;--ink:#13233f;--soft:#4c5c75;--line:#c9d6dc;--c:#2272d9;
+--head:"Bricolage Grotesque",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--body)}
+h1,h2,h3{font-family:var(--head);line-height:1.1;margin:0;font-weight:800}
+h1{font-size:clamp(2.2rem,6vw,4.2rem);letter-spacing:-.02em}h2{font-size:1.7rem}h3{font-size:1.15rem}
+a{color:#155cb5}
+button,select,.btn{font:700 .95rem var(--body);border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:8px;padding:.5rem .9rem;cursor:pointer}
+button.primary{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid #e2a100;outline-offset:2px}
+textarea{width:100%;min-height:5.5rem;font:inherit;padding:.6rem;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);resize:vertical}
+label.check{display:flex;gap:.6rem;align-items:flex-start;padding:.3rem 0;cursor:pointer}
+label.check input{width:1.1rem;height:1.1rem;margin-top:.2rem;accent-color:var(--ink);flex:none}
+.wrap{max-width:1280px;margin:0 auto;padding:1.5rem clamp(1rem,3vw,2rem)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* lock */
+#lock{min-height:100vh;background:#13233f;color:#eef4f6;position:relative;overflow:hidden}
+#lock canvas{position:absolute;inset:0;width:100%;height:100%}
+#lock .wrap{position:relative;display:flex;flex-direction:column;gap:2rem;min-height:100vh;justify-content:space-between;pointer-events:none}
+#lock details,#lock .wrap>div{pointer-events:auto}
+.count{display:flex;gap:clamp(.8rem,3vw,2.5rem);margin-top:1.5rem;flex-wrap:wrap}
+.count b{display:block;font:800 clamp(2.4rem,8vw,5.5rem)/1 var(--head);font-variant-numeric:tabular-nums}
+.count span{color:#a9bbd0}
+#lock details{background:#0d1a31ee;border:1px solid #33476b;border-radius:12px;padding:1rem 1.2rem;max-width:40rem}
+#lock summary{cursor:pointer;font-weight:700}
+#lock input{accent-color:#e2a100}
+
+/* app */
+header.top{display:flex;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;align-items:end}
+.stats{display:flex;gap:1.8rem;flex-wrap:wrap}
+.stats b{display:block;font:800 2rem/1.1 var(--head);font-variant-numeric:tabular-nums}
+.stats span{color:var(--soft);font-size:.9rem}
+#pace{margin:.6rem 0 0;color:var(--soft)}
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:1.5rem;margin-top:1.5rem;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:1fr}}
+.map{position:sticky;top:1rem}@media(max-width:900px){.map{position:static}}
+#chartbox{position:relative;height:min(78vh,680px);background:linear-gradient(#dbe6ea,#eef4f5);border-radius:16px;overflow:hidden}
+@media(max-width:600px){#chartbox{height:430px}}
+#chart{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:6px;padding:.3rem .6rem;font-size:.85rem;white-space:nowrap;transform:translate(-50%,-130%)}
+#legend{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;margin-top:.8rem;font-size:.9rem}
+#legend i{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;margin-right:.35rem}
+.panel{background:var(--card);border-radius:16px;border-top:10px solid var(--c);padding:1.3rem}
+.meta{color:var(--soft);margin:0 0 .4rem}
+.task{font-size:1.1rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.timer{border-block:1px solid var(--line);padding:1rem 0;margin:1rem 0}
+#clock{font:800 2.6rem/1 var(--head);font-variant-numeric:tabular-nums}
+.bar{position:relative;height:12px;background:var(--line);border-radius:6px;margin:.7rem 0;overflow:hidden}
+.bar div{height:100%;width:0;background:var(--c)}
+.bar::after{content:"";position:absolute;left:30%;top:0;bottom:0;width:3px;background:var(--ink)}
+.added{background:#fff1c2;border-radius:6px;padding:.4rem .6rem;font-size:.85rem}
+nav{display:flex;gap:.4rem;flex-wrap:wrap;margin:2.5rem 0 1rem;border-bottom:2px solid var(--ink);padding-bottom:.6rem}
+nav button{border-color:transparent}nav button[aria-selected=true]{background:var(--ink);color:#fff}
+.days{list-style:none;padding:0;margin:0;columns:3 280px;column-gap:1.5rem}
+.days li{break-inside:avoid}
+.days button{width:100%;text-align:left;border:0;border-left:6px solid var(--k);border-radius:0;font-weight:400;margin-bottom:4px;background:var(--card)}
+.days button.done{background:color-mix(in srgb,var(--k) 22%,#fff)}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem 2rem}
+.block{border-top:6px solid var(--k,var(--ink));padding-top:.7rem}
+.block p{margin:.4rem 0}
+#status{color:var(--soft);font-size:.9rem}
+footer{margin-top:3rem;color:var(--soft);font-size:.9rem}
+</style>
+</head>
+<body>
+
+<section id="lock" hidden>
+  <canvas id="ghost" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div>
+      <h1>Sixty days of data</h1>
+      <p>Your course opens on Friday, 1 January 2027 at midnight.</p>
+      <div class="count" role="timer">
+        <div><b id="cd">0</b><span>days</span></div><div><b id="ch">00</b><span>hours</span></div>
+        <div><b id="cm">00</b><span>minutes</span></div><div><b id="cs">00</b><span>seconds</span></div>
+      </div>
+    </div>
+    <div><details><summary>Get your computer ready before Day 1</summary><div id="prep"></div></details></div>
+  </div>
+</section>
+
+<main id="app" hidden>
+ <div class="wrap">
+  <header class="top">
+    <div><h1>Sixty days of data</h1><p id="pace" aria-live="polite"></p></div>
+    <div class="stats">
+      <div><b id="sDone">0/60</b><span>days finished</span></div>
+      <div><b id="sStreak">0</b><span>day streak</span></div>
+      <div><b id="sHours">0</b><span>hours logged</span></div>
+    </div>
+  </header>
+
+  <div class="stage">
+    <div class="map">
+      <div id="chartbox">
+        <canvas id="chart" aria-label="3D calendar of 60 study days. Bars rise when a day is finished. The same days are listed under All days."></canvas>
+        <div id="tip" hidden></div>
+      </div>
+      <div id="legend"></div>
+      <p class="meta">Each bar is a study day, laid out as a January and February calendar. Drag to turn it, tap a bar to open the day. Finished days rise.</p>
+    </div>
+
+    <article class="panel" id="panel">
+      <div class="row" style="justify-content:space-between">
+        <button id="prev" aria-label="Previous day">Previous</button>
+        <button id="goToday">Go to today</button>
+        <button id="next" aria-label="Next day">Next</button>
+      </div>
+      <p class="meta" id="dMeta" style="margin-top:1rem"></p>
+      <h2 id="dTitle"></h2>
+      <p class="task" id="dTask"></p>
+      <p class="added" id="dAdded" hidden>The PDF names this topic but has no task row for it, so this task was written for you.</p>
+      <p id="dRes"></p>
+      <div class="timer">
+        <div class="row" style="justify-content:space-between">
+          <div id="clock">105:00</div>
+          <select id="len" aria-label="Session length"><option value="90">90 minutes</option><option value="105" selected>105 minutes</option><option value="120">120 minutes</option></select>
+        </div>
+        <div class="bar"><div id="fill"></div></div>
+        <p id="phase" class="meta" aria-live="polite"></p>
+        <div class="row"><button class="primary" id="tStart">Start session</button><button id="tReset">End and reset</button></div>
+      </div>
+      <label for="note">Notes for this day</label>
+      <textarea id="note" maxlength="4000" placeholder="What did you build? What confused you?"></textarea>
+      <div class="row" style="margin-top:.8rem"><button class="primary" id="done"></button></div>
+    </article>
+  </div>
+
+  <nav role="tablist" aria-label="More">
+    <button role="tab" data-tab="all" aria-selected="true">All days</button>
+    <button role="tab" data-tab="proj" aria-selected="false">Projects</button>
+    <button role="tab" data-tab="week" aria-selected="false">Weekly review</button>
+    <button role="tab" data-tab="links" aria-selected="false">Resources</button>
+    <button role="tab" data-tab="back" aria-selected="false">Backup</button>
+  </nav>
+  <section id="t-all"><ul class="days" id="list"></ul></section>
+  <section id="t-proj" hidden><div class="blocks" id="projects"></div></section>
+  <section id="t-week" hidden>
+    <div class="row"><label for="wk">Week</label><select id="wk"></select></div>
+    <div id="review" style="max-width:40rem"></div>
+  </section>
+  <section id="t-links" hidden><div class="blocks" id="links"></div><p>Pick one main course per tool and stick with it.</p></section>
+  <section id="t-back" hidden>
+    <p>Save a copy of your progress and notes, or load one you saved earlier.</p>
+    <div class="row"><button id="exp">Download backup</button><label class="btn" for="imp">Load backup</label><input type="file" id="imp" accept="application/json" style="max-width:16rem"></div>
+    <p id="bmsg" aria-live="polite"></p>
+  </section>
+  <footer><p id="status">Saved on this device.</p><p>Based on your 60-Day Data Analytics Roadmap. Study 90–120 minutes a day, about 30% learning and 70% building. If you miss a day, carry on from where you stopped.</p></footer>
+ </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const OPEN = new Date(2027,0,1);
+const PHASES = [["Statistics","#7b5cd6",1,4],["Excel","#1f8a5b",5,13],["Power BI","#d99a00",14,24],["Tableau","#e0572f",25,29],["SQL","#2272d9",30,46],["Python","#0f929f",47,57],["Capstone","#13233f",58,60]];
+const RAW = `Data analytics foundations|Understand analyst workflow; types of data; ask 5 business questions.
+Statistics I|Population vs sample, mean, median, mode; calculate in a spreadsheet.
+Statistics II|Range, variance, standard deviation; interpret spread.
+Statistics III + charts|Correlation vs causation, probability, normal distribution; choose suitable charts.
+Excel setup + data types|Navigate Excel; import CSV; format dates, text and numbers.
+Excel formulas I|SUM, AVERAGE, MIN, MAX, COUNT, COUNTA; practice on sales data.
+Excel formulas II|IF, AND, OR, IFERROR; build simple business rules.
+Conditional aggregation|SUMIF/SUMIFS, COUNTIF/COUNTIFS, AVERAGEIF; answer business questions.
+Lookups|XLOOKUP or VLOOKUP, INDEX/MATCH; join two tables.
+Data cleaning|Remove duplicates, trim spaces, standardize case, handle blanks and errors.
+Pivot tables|Summarize sales by product, region and month; add slicers.
+Excel dashboard|Create KPI cards and 3–4 charts; write a short insight summary.
+Excel mini-project|Clean a messy CSV and deliver a one-page interactive dashboard.
+Power BI setup|Install Power BI Desktop; import Excel/CSV; explore the interface.
+Power Query I|Change types, rename columns, remove errors/duplicates, split columns.
+Power Query II|Merge and append queries; explain the difference; shape a clean model.
+Data modelling|Fact vs dimension tables; relationships; star schema basics.
+DAX I|Measures vs calculated columns; SUM, COUNTROWS, DISTINCTCOUNT.
+DAX II|CALCULATE, DIVIDE, basic filter context; create 4 KPIs.
+Visual design|Choose charts, titles, labels, slicers and sensible colour contrast.
+Power BI project I|Build an interactive sales dashboard with at least 4 visuals and slicers.
+Power BI project II|Add time trends, KPI cards and drill-through or drill-down.
+Power BI project III|Connect a web/online source if practical; document refresh limitations.
+Power BI review|Explain the dashboard in 5 minutes; fix confusing visuals and model issues.
+Tableau orientation|Install Tableau Public; connect a CSV; understand dimensions and measures.
+Tableau charts|Build bar, line, scatter and map views; choose charts for questions.
+Tableau calculations|Create calculated fields, filters, groups and basic parameters.
+Tableau dashboard|Combine sheets into a dashboard with filters and clear titles.
+Tableau mini-project|Publish a small Tableau Public story/dashboard; compare it with Power BI.
+SQL foundations|Install MySQL + Workbench; databases, tables, rows, columns and data types.
+SQL SELECT|SELECT, DISTINCT, aliases, LIMIT; retrieve specific columns.
+Filtering and sorting|WHERE, AND/OR, IN, BETWEEN, LIKE, ORDER BY.
+Aggregations|COUNT, SUM, AVG, MIN, MAX with GROUP BY.
+Filtering groups|HAVING; compare WHERE vs HAVING with examples.
+Joins I|INNER JOIN and LEFT JOIN; join customers to orders.
+Joins II|RIGHT JOIN, self join concepts; identify unmatched records.
+Subqueries|Scalar and table subqueries; solve 5 business questions.
+CASE expressions|CASE WHEN; create categories and conditional metrics.
+Date and text functions|Work with dates, strings, NULL values and COALESCE.
+CTEs|Write readable queries using WITH; break a complex question into steps.
+Window functions I|ROW_NUMBER, RANK, DENSE_RANK; rank products or customers.
+Window functions II|PARTITION BY, running totals and moving comparisons.
+SQL data import|Import CSV tables; validate row counts, keys and data types.
+SQL practice set|Complete 15 mixed queries; save solutions in a GitHub repository.
+SQL project I|Design a small sales database and write 10 decision-focused queries.
+SQL project II|Add joins, CTEs and window functions; explain findings in plain language.
+Python foundations|Install Python/Jupyter; variables, data types, operators and input/output.
+Python control flow|if/elif/else, for/while loops; solve small data problems.
+Python collections|Lists, tuples, dictionaries, sets; iterate through records.
+Functions and files|Write functions; read and write CSV files; handle simple exceptions.
+NumPy basics|Create and slice arrays; use vectorised operations; get mean and standard deviation of a numeric column.
+Pandas I|Load a CSV with read_csv; inspect with head, info and describe; select and filter rows.
+Pandas II|Handle missing values and duplicates; fix data types; clean text and dates.
+Pandas III|Use groupby, agg, merge and pivot_table to answer 5 business questions.
+Exploratory data analysis|Check distributions, outliers and correlations; write 5 observations.
+Visualisation|Make bar, line, histogram and scatter charts with Matplotlib, with clear titles and labels.
+Python mini-project|Clean and analyse a dataset; produce 5 findings with charts.
+Capstone integration|Use SQL or CSV + Python for analysis; present key findings in Power BI.
+Portfolio and communication|Polish 2–3 projects; add README, screenshots, problem, method and insights.
+Final review + job readiness|Present capstone; update LinkedIn/resume; list skill gaps and next 30-day plan.`;
+const phaseOf = n => PHASES.find(p => n>=p[2] && n<=p[3]);
+const DAYS = RAW.split("\n").map((l,i)=>{const [title,task]=l.split("|");const n=i+1;
+  return {n,title,task,p:phaseOf(n),date:new Date(2027,0,Math.min(n,59)),added:n>=51&&n<=56}});
+const RES = {
+ "Statistics":[["Statistics crash course (freeCodeCamp)","https://youtu.be/xxpc-HPKN28"]],
+ "Excel":[["Excel beginner course (freeCodeCamp)","https://youtu.be/Vl0H-qTclOg"],["Excel dashboard walkthrough","https://youtu.be/K74_FNnlIF8"]],
+ "Power BI":[["Power BI full course (Edureka)","https://youtu.be/3u7MQz1EyPY"],["Power BI project walkthrough","https://youtu.be/Z2t7l8b1uWU"],["Power BI Desktop download","https://powerbi.microsoft.com/desktop/"]],
+ "Tableau":[["Tableau course (Edureka)","https://youtu.be/aHaOIvR00So"],["Tableau Public","https://public.tableau.com/"]],
+ "SQL":[["SQL full course (freeCodeCamp)","https://youtu.be/HXV3zeQKqGY"],["W3Schools SQL reference","https://www.w3schools.com/sql/"],["GitHub, for your SQL practice","https://github.com/"]],
+ "Python":[["Python beginner course (freeCodeCamp)","https://youtu.be/rfscVS0vtbw"],["Anaconda distribution","https://www.anaconda.com/download"],["DataCamp (optional)","https://www.datacamp.com/"]],
+ "Capstone":[]};
+const PROJECTS = [
+ ["Excel dashboard","Day 13",13,["Clean a messy CSV","Use formulas and PivotTables","One-page dashboard answering 3 business questions"]],
+ ["Power BI dashboard","Days 21–24",21,["At least 4 visuals","KPI cards, slicers and a time trend","Short written insight summary"]],
+ ["Tableau dashboard","Day 29",29,["Publish a dashboard or story to Tableau Public","Explain when you would pick Tableau over Power BI"]],
+ ["SQL analysis","Days 45–46",45,["Import related CSV tables","Query with joins, CTEs and window functions","Save scripts with their business questions"]],
+ ["Capstone","Days 57–60",57,["Pick a domain: retail, finance, healthcare, education or sports","Clean the dataset","Query and explore it","Visualise the findings","Present 5 actionable insights"]]];
+const REVIEW = ["I completed hands-on tasks, not just videos","I can explain the concepts without notes","I saved and backed up my work","I recorded 3 learnings and 1 difficulty","I shared a project update or asked for feedback"];
+const PREP = ["Laptop with 8 GB RAM (4 GB for light work), 10–15 GB free, stable internet","Comfortable with folders, installs and .csv, .xlsx, .sql, .ipynb files","GitHub and Tableau Public accounts","Excel installed, or Excel for the web","Power BI Desktop on Windows (use a PC or VM otherwise)","MySQL Community Server and Workbench","Python through Anaconda or a standard install","A few small CSV datasets; keep the originals unchanged"];
+
+const $ = id => document.getElementById(id);
+const el = (tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fmt = d => d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const midnight = () => {const d=new Date();d.setHours(0,0,0,0);return d};
+
+/* ---------- storage: this device, plus your account when published ---------- */
+const LS="sixty-days-data-v1";
+let S={}; try{S=JSON.parse(localStorage.getItem(LS))||{}}catch(e){}
+const get = k => S[k]||{};
+let remote=null, timers={}, chains={}, touched=false;
+["pointerdown","keydown"].forEach(e=>addEventListener(e,()=>touched=true,true));
+const local = ()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){$("status").textContent="This browser is blocking storage. Download a backup before closing."}};
+function push(k){ if(!remote)return; clearTimeout(timers[k]); timers[k]=setTimeout(()=>{
+  chains[k]=(chains[k]||Promise.resolve()).then(()=>remote.doc(k).set(S[k])).then(()=>$("status").textContent="Saved to your account.")
+  .catch(()=>$("status").textContent="Saved on this device only. Account sync failed; it will retry on your next change.")},700)}
+function set(k,patch){S[k]={...get(k),...patch,t:Date.now()};local();push(k)}
+async function sync(){
+  if(!window.claude?.use)return;
+  try{
+    const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+    if(!db||!user)return;
+    remote=db.collection("data/users/"+await user.id());
+    let first=true;
+    remote.onSnapshot(snap=>{
+      const seen={};
+      snap.docs.forEach(d=>{const r=d.data();seen[d.id]=r.t||0;if((r.t||0)>(get(d.id).t||0))S[d.id]=JSON.parse(JSON.stringify(r))});
+      local();
+      if(first&&!snap.metadata?.fromCache){first=false;Object.keys(S).forEach(k=>{if((S[k].t||0)>(seen[k]||0))push(k)});$("status").textContent="Synced with your account.";if(!touched)sel=startDay()}
+      refresh();
+    },()=>$("status").textContent="Saved on this device only. Account sync is unavailable.");
+  }catch(e){$("status").textContent="Saved on this device only. Account sync is unavailable."}
+}
+
+/* ---------- checklists ---------- */
+function checklist(key,items){
+  return items.map((text,i)=>{const box=el("input",{type:"checkbox",checked:!!get(key).c?.[i]});
+    box.onchange=()=>{const c=items.map((_,j)=>!!get(key).c?.[j]);c[i]=box.checked;set(key,{c})};
+    return el("label",{className:"check"},box,el("span",{textContent:text}))});
+}
+
+/* ---------- day panel ---------- */
+let sel=1;
+function todayDay(){const t=midnight();const d=DAYS.find(d=>d.date>=t&&!get("d"+d.n).done)||DAYS.find(d=>!get("d"+d.n).done);return d?d.n:60}
+function startDay(){ // unfinished day that is due first, so a missed day is resumed
+  const due=DAYS.find(d=>!get("d"+d.n).done);return due?due.n:60}
+function select(n,scroll){
+  sel=Math.max(1,Math.min(60,n));renderDay();renderScene();
+  if(scroll&&innerWidth<=900)$("panel").scrollIntoView({behavior:reduce?"auto":"smooth"});
+}
+function renderDay(){
+  const d=DAYS[sel-1],s=get("d"+sel);
+  $("panel").style.setProperty("--c",d.p[1]);
+  $("dMeta").textContent=`Day ${d.n} of 60, ${d.p[0]}, planned for ${fmt(d.date)}`;
+  $("dTitle").textContent=d.title;$("dTask").textContent=d.task;$("dAdded").hidden=!d.added;
+  const res=RES[d.p[0]];
+  $("dRes").replaceChildren(...res.flatMap(([t,u])=>[el("a",{href:u,target:"_blank",rel:"noopener",textContent:t}),el("br")]));
+  if(document.activeElement!==$("note"))$("note").value=s.note||"";
+  $("done").textContent=s.done?"Finished. Undo":"Mark day "+d.n+" finished";
+  $("done").className=s.done?"":"primary";
+  $("prev").disabled=sel===1;$("next").disabled=sel===60;
+}
+$("note").oninput=()=>set("d"+sel,{note:$("note").value});
+$("done").onclick=()=>{const s=get("d"+sel);set("d"+sel,{done:!s.done,on:s.done?null:iso(new Date())});refresh()};
+$("prev").onclick=()=>select(sel-1);$("next").onclick=()=>select(sel+1);
+$("goToday").onclick=()=>{const t=iso(new Date());const d=DAYS.find(d=>iso(d.date)===t&&!get("d"+d.n).done)||DAYS.find(d=>iso(d.date)===t);select(d?d.n:todayDay())};
+
+/* ---------- study timer: 30% learn, 70% build ---------- */
+const TK=LS+"-timer";
+let T={len:105,used:0,from:null,day:null};try{T=JSON.parse(localStorage.getItem(TK))||T}catch(e){}
+const saveT=()=>{try{localStorage.setItem(TK,JSON.stringify(T))}catch(e){}};
+const used=()=>Math.min(T.len*60,T.used+(T.from?(Date.now()-T.from)/1000:0));
+function finishTimer(){const mins=Math.floor(used()/60);if(mins&&T.day)set("d"+T.day,{min:(get("d"+T.day).min||0)+mins});T={len:T.len,used:0,from:null,day:null};saveT();renderStats();tick()}
+function tick(){
+  const u=used(),left=Math.ceil(T.len*60-u),learn=T.len*60*.3;
+  $("clock").textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+  $("fill").style.width=(u/(T.len*60)*100)+"%";
+  const msg=!T.day?`Learn for ${Math.round(T.len*.3)} minutes, then build for ${T.len-Math.round(T.len*.3)}.`
+    :left<=0?`Session complete for day ${T.day}. Press End and reset to log it.`
+    :(u<learn?"Learn: watch or read":"Build: hands on the data")+` (day ${T.day}${T.from?"":", paused"})`;
+  if($("phase").textContent!==msg)$("phase").textContent=msg;
+  $("tStart").textContent=T.from&&left>0?"Pause":T.day?"Resume":"Start session";
+  $("len").disabled=!!T.day;$("len").value=T.len;
+}
+$("tStart").onclick=()=>{if(used()>=T.len*60)return;if(T.from){T.used=used();T.from=null}else{T.from=Date.now();T.day=T.day||sel}saveT();tick()};
+$("tReset").onclick=finishTimer;
+$("len").onchange=()=>{T.len=+$("len").value;saveT();tick()};
+
+/* ---------- stats, list, tabs ---------- */
+function renderStats(){
+  const done=DAYS.filter(d=>get("d"+d.n).done);
+  $("sDone").textContent=done.length+"/60";
+  const on=new Set(done.map(d=>get("d"+d.n).on));
+  let c=midnight(),streak=0;if(!on.has(iso(c)))c.setDate(c.getDate()-1);
+  while(on.has(iso(c))){streak++;c.setDate(c.getDate()-1)}
+  $("sStreak").textContent=streak;
+  $("sHours").textContent=+(DAYS.reduce((a,d)=>a+(get("d"+d.n).min||0),0)/60).toFixed(1);
+  const t=midnight(),owed=DAYS.filter(d=>d.date<t).length,diff=done.length-owed;
+  $("pace").textContent=done.length===60?"All 60 days finished. Time to show your work."
+    :diff<0?`${-diff} day${diff===-1?"":"s"} behind plan. Resume at day ${startDay()}; do not skip the practice.`
+    :diff>0?`${diff} day${diff===1?"":"s"} ahead of plan.`:"You are on plan. The course ends 28 February.";
+}
+function renderList(){
+  $("list").replaceChildren(...DAYS.map(d=>{const done=get("d"+d.n).done;
+    const b=el("button",{className:done?"done":"",textContent:`${d.n}. ${d.title}, ${fmt(d.date)}${done?" ✓":""}`});
+    b.style.setProperty("--k",d.p[1]);b.onclick=()=>{select(d.n);$("panel").scrollIntoView()};
+    return el("li",{},b)}));
+}
+function renderProjects(){
+  $("projects").replaceChildren(...PROJECTS.map(([name,when,day,items],i)=>{
+    const open=el("button",{textContent:"Open day "+day});open.onclick=()=>{select(day);$("panel").scrollIntoView()};
+    const b=el("div",{className:"block"},el("h3",{textContent:name}),el("p",{className:"meta",textContent:when}),...checklist("p"+(i+1),items),open);
+    b.style.setProperty("--k",phaseOf(day)[1]);return b}));
+}
+const weekStart=i=>new Date(2026,11,28+i*7);
+for(let i=0;i<9;i++){const a=i?weekStart(i):OPEN,b=new Date(2026,11,34+i*7);$("wk").append(el("option",{value:i+1,textContent:`${i+1}: ${fmt(a)} to ${fmt(b)}`}))}
+$("wk").value=Math.max(1,Math.min(9,Math.floor((midnight()-weekStart(0))/6048e5)+1));
+function renderReview(){
+  if($("review").contains(document.activeElement))return;
+  const k="w"+$("wk").value;
+  const area=(label,f)=>{const t=el("textarea",{value:get(k)[f]||"",maxLength:4000,id:"r-"+f});t.oninput=()=>set(k,{[f]:t.value});return [el("label",{htmlFor:"r-"+f,textContent:label}),t]};
+  $("review").replaceChildren(...checklist(k,REVIEW),...area("3 things I learned","learn"),...area("1 thing that was difficult","hard"));
+}
+$("wk").onchange=()=>{document.activeElement.blur();renderReview()};
+PHASES.forEach(([name,col,a,b])=>{
+  const sw=el("i");sw.style.background=col;
+  $("legend").append(el("span",{},sw,`${name} ${a}–${b}`));
+  if(RES[name].length){const bl=el("div",{className:"block"},el("h3",{textContent:name}),...RES[name].map(([t,u])=>el("p",{},el("a",{href:u,target:"_blank",rel:"noopener",textContent:t}))));bl.style.setProperty("--k",col);$("links").append(bl)}
+});
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>document.querySelectorAll("[data-tab]").forEach(o=>{
+  o.setAttribute("aria-selected",o===b);$("t-"+o.dataset.tab).hidden=o!==b}));
+
+/* ---------- backup ---------- */
+$("exp").onclick=async()=>{
+  const data=JSON.stringify(S,null,1),filename="sixty-days-backup-"+iso(new Date())+".json";
+  try{
+    const dl=window.claude?.use&&await claude.use("downloads");
+    if(dl)await dl.save({filename,data});
+    else{const a=el("a",{href:URL.createObjectURL(new Blob([data],{type:"application/json"})),download:filename});a.click()}
+    $("bmsg").textContent="Backup downloaded.";
+  }catch(e){$("bmsg").textContent="Backup was not downloaded. Try again."}
+};
+$("imp").onchange=async()=>{
+  try{
+    const o=JSON.parse(await $("imp").files[0].text());
+    const keys=Object.keys(o).filter(k=>/^([dwp]\d{1,2}|prep)$/.test(k)&&o[k]&&typeof o[k]==="object");
+    if(!keys.length)throw 0;
+    keys.forEach(k=>set(k,o[k]));refresh();$("bmsg").textContent="Backup loaded.";
+  }catch(e){$("bmsg").textContent="That file is not a backup from this site. Choose the .json file you downloaded."}
+  $("imp").value="";
+};
+
+/* ---------- 3D calendar ---------- */
+let renderScene=()=>{},chartOK=false;
+function textTex(text,color,bg,w=128,h=128,size=64){
+  const c=el("canvas",{width:w,height:h}),g=c.getContext("2d");
+  if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h)}
+  g.fillStyle=color;g.font=`800 ${size}px "Bricolage Grotesque",system-ui`;g.textAlign="center";g.textBaseline="middle";g.fillText(text,w/2,h/2+3);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+}
+function buildChart(){
+  if(chartOK)return;
+  let renderer;
+  try{renderer=new THREE.WebGLRenderer({canvas:$("chart"),antialias:true,alpha:true})}
+  catch(e){$("chartbox").replaceChildren(el("p",{className:"wrap",textContent:"The 3D view cannot run in this browser. Use the All days list below."}));return}
+  chartOK=true;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,200),world=new THREE.Group();scene.add(world);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8fa3ad,.75));
+  const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(-6,14,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11});scene.add(sun);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(9.6,13),new THREE.MeshLambertMaterial({color:0xf7fafb}));
+  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;world.add(floor);
+  const X=c=>(c-3)*1.2, Z=r=>(r-4)*1.25+.45;
+  const flat=(text,x,z,w,h,size)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:textTex(text,"#13233f",null,w*128,h*128,size),transparent:true}));
+    m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);world.add(m)};
+  ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach((t,i)=>flat(t,X(i),Z(0)-.95,1,.5,40));
+  flat("January",X(1),Z(0),3,.75,66);
+  const box=new THREE.BoxGeometry(1,1,1),bars=[];
+  DAYS.forEach(d=>{
+    const off=Math.round((d.date-weekStart(0))/864e5),col=off%7,row=Math.floor(off/7);
+    const side=new THREE.MeshLambertMaterial(),top=new THREE.MeshBasicMaterial();
+    const m=new THREE.Mesh(box,[side,side,top,side,side,side]);
+    const half=d.n>=59;m.scale.set(half?.47:.98,1,.98);
+    m.position.set(X(col)+(half?(d.n===59?-.26:.26):0),0,Z(row));
+    m.castShadow=m.receiveShadow=true;m.userData={d,h:.01,goal:.3,key:""};world.add(m);bars.push(m);
+  });
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.055,8,40),new THREE.MeshBasicMaterial({color:0x13233f}));
+  ring.rotation.x=Math.PI/2;world.add(ring);
+  let angle=0,drag=null,dirty=true;
+  function paint(){
+    bars.forEach(m=>{const d=m.userData.d,done=!!get("d"+d.n).done,on=d.n===sel;
+      m.userData.goal=done?.85:.25;
+      const key=""+done+on;if(key===m.userData.key)return;m.userData.key=key;
+      const base=new THREE.Color(d.p[1]),c=done?base:base.clone().lerp(new THREE.Color("#ffffff"),.6);
+      m.material[0].color.copy(c);m.material[0].emissive.copy(on?base:new THREE.Color(0)).multiplyScalar(.25);
+      m.material[2].map?.dispose();
+      m.material[2].map=textTex(String(d.n),done?"#fff":"#13233f","#"+c.getHexString(),d.n>=59?64:128,128,d.n>=59?44:64);
+      m.material[2].needsUpdate=true;
+    });
+  }
+  function fit(){
+    const w=$("chartbox").clientWidth,h=$("chartbox").clientHeight;if(!w)return;
+    renderer.setSize(w,h,false);cam.aspect=w/h;
+    const half=Math.tan(cam.fov*Math.PI/360),dist=Math.max(6.6/half,5.1/(half*cam.aspect))*1.03;
+    cam.position.set(0,dist*.76,dist*.65);cam.lookAt(0,0,.4);cam.updateProjectionMatrix();dirty=true;
+  }
+  renderScene=()=>{paint();dirty=true};
+  new ResizeObserver(fit).observe($("chartbox"));
+  const ray=new THREE.Raycaster(),pt=new THREE.Vector2();
+  const hit=e=>{const r=$("chart").getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(pt,cam);return ray.intersectObjects(bars)[0]?.object.userData.d};
+  const cv=$("chart");
+  cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,a:angle,moved:false};cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{
+    if(drag){const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;if(drag.moved){angle=Math.max(-.8,Math.min(.8,drag.a+dx*.006));dirty=true;$("tip").hidden=true;return}}
+    const d=hit(e),tip=$("tip");tip.hidden=!d;cv.style.cursor=d?"pointer":"grab";
+    if(d){const r=cv.getBoundingClientRect();tip.textContent=`Day ${d.n}: ${d.title}`;
+      tip.style.left=Math.max(100,Math.min(r.width-100,e.clientX-r.left))+"px";tip.style.top=(e.clientY-r.top)+"px"}
+  };
+  cv.onpointerup=e=>{if(drag&&!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8){const d=hit(e);if(d)select(d.n,true)}drag=null};
+  cv.onpointercancel=()=>drag=null;cv.onpointerleave=()=>$("tip").hidden=true;
+  (function frame(time){
+    requestAnimationFrame(frame);
+    let moving=false;
+    bars.forEach(m=>{const u=m.userData,gap=u.goal-u.h;if(Math.abs(gap)>.002){u.h+=gap*(reduce?1:.09);moving=true}
+      m.scale.y=u.h;m.position.y=u.h/2});
+    const s=bars[sel-1];ring.position.set(s.position.x,s.userData.h+.18+(reduce?0:Math.sin((time||0)/450)*.07),s.position.z);
+    ring.scale.setScalar(sel>=59?.55:1);
+    world.rotation.y=angle;
+    if(dirty||moving||!reduce){renderer.render(scene,cam);dirty=false}
+  })();
+  flat("February",X(1.2),Z(8)+1,3,.75,66);
+  paint();fit();
+}
+
+/* ---------- lock screen ---------- */
+let stopGhost=()=>{};
+function ghost(){
+  try{
+    const r=new THREE.WebGLRenderer({canvas:$("ghost"),antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+    const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,200),g=new THREE.Group();scene.add(g);
+    for(let i=0;i<60;i++){const h=.4+i/60*3+Math.sin(i*1.7)*.3;
+      const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.75,h,.75)),new THREE.LineBasicMaterial({color:phaseOf(i+1)[1]==="#13233f"?"#8ea4c8":phaseOf(i+1)[1],transparent:true,opacity:.8}));
+      e.position.set((i%10-4.5)*1.15,h/2,(Math.floor(i/10)-2.5)*1.15);g.add(e)}
+    let id,px=0;const move=e=>px=e.clientX/innerWidth-.5;addEventListener("pointermove",move);
+    (function frame(t){id=requestAnimationFrame(frame);
+      const c=$("lock"),w=c.clientWidth,h=c.clientHeight;if(c.hidden)return;
+      r.setSize(w,h,false);cam.aspect=w/h;const wide=w>800;
+      cam.position.set(0,11,wide?20:34);cam.lookAt(0,1,0);cam.updateProjectionMatrix();
+      g.position.set(wide?5:0,wide?-1:-3,0);g.rotation.y=(reduce?.5:(t||0)/14000)+px*.4;r.render(scene,cam)})();
+    stopGhost=()=>{cancelAnimationFrame(id);removeEventListener("pointermove",move);r.dispose()};
+  }catch(e){}
+}
+
+/* ---------- open or locked ---------- */
+let unlocked=false;
+function refresh(){
+  if(!unlocked){$("prep").replaceChildren(...checklist("prep",PREP));return}
+  renderDay();renderStats();renderList();renderProjects();renderReview();renderScene();
+}
+function unlock(){
+  unlocked=true;stopGhost();$("lock").hidden=true;$("app").hidden=false;
+  sel=startDay();
+  if(window.THREE){(document.fonts?.ready||Promise.resolve()).then(()=>{buildChart()})}
+  else $("chartbox").replaceChildren(el("p",{className:"wrap",textContent:"The 3D library did not load. Check your connection and reload. The All days list below still works."}));
+  refresh();tick();setInterval(tick,500);
+}
+function countdown(){
+  const left=OPEN-Date.now();
+  if(left<=0){clearInterval(cdTimer);unlock();return}
+  const s=Math.ceil(left/1000),p=n=>String(n).padStart(2,"0");
+  $("cd").textContent=Math.floor(s/86400);$("ch").textContent=p(Math.floor(s/3600)%24);$("cm").textContent=p(Math.floor(s/60)%60);$("cs").textContent=p(s%60);
+}
+let cdTimer;
+if(Date.now()>=OPEN)unlock();
+else{$("lock").hidden=false;if(window.THREE)ghost();refresh();countdown();cdTimer=setInterval(countdown,1000)}
+sync();
+</script>
+</body>
+</html>
